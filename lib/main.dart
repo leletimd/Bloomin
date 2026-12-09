@@ -32,7 +32,6 @@ class BloominApp extends StatelessWidget {
       theme: ThemeData(
         useMaterial3: true,
         scaffoldBackgroundColor: creme,
-        fontFamily: 'Arial',
       ),
       home: const TelaInicial(),
     );
@@ -78,7 +77,7 @@ class TelaInicial extends StatelessWidget {
             child: SafeArea(
               child: Container(
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.85),
+                  color: Colors.white.withValues(alpha: 0.85),
                   shape: BoxShape.circle,
                 ),
                 child: IconButton(
@@ -767,7 +766,7 @@ class CartaoAtividade extends StatelessWidget {
                 height: 58,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.65),
+                  color: Colors.white.withValues(alpha: 0.65),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
