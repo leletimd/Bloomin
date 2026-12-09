@@ -44,11 +44,9 @@ const Map<String, Palavra> dicionarioPalavras = {
   'Mobile phone': Palavra('TELEMÓVEL', ['TE', 'LE', 'MÓ', 'VEL'], '📱'),
   'Cup': Palavra('CHÁVENA', ['CHÁ', 'VE', 'NA'], '☕'),
   'Cutlery': Palavra('TALHERES', ['TA', 'LHE', 'RES'], '🍴'),
-  'Tableware': Palavra('LOIÇA', ['LOI', 'ÇA'], '🍽️'),
   'Drawer': Palavra('GAVETA', ['GA', 'VE', 'TA'], '🗄️'),
   'Shelf': Palavra('PRATELEIRA', ['PRA', 'TE', 'LEI', 'RA'], '📚'),
   'Flowerpot': Palavra('VASO', ['VA', 'SO'], '🪴'),
-  'Paper': Palavra('PAPEL', ['PA', 'PEL'], '📄'),
   'Newspaper': Palavra('JORNAL', ['JOR', 'NAL'], '📰'),
   'Umbrella': Palavra('GUARDA-CHUVA', ['GUAR', 'DA', 'CHU', 'VA'], '☂️'),
   'Glasses': Palavra('ÓCULOS', ['Ó', 'CU', 'LOS'], '👓'),
@@ -56,7 +54,6 @@ const Map<String, Palavra> dicionarioPalavras = {
   'Money': Palavra('DINHEIRO', ['DI', 'NHEI', 'RO'], '💶'),
   'Piano': Palavra('PIANO', ['PI', 'A', 'NO'], '🎹'),
   'Balloon': Palavra('BALÃO', ['BA', 'LÃO'], '🎈'),
-  'Wall': Palavra('PAREDE', ['PA', 'RE', 'DE'], '🧱'),
 
   // Brinquedos
   'Toy': Palavra('BRINQUEDO', ['BRIN', 'QUE', 'DO'], '🧸'),
@@ -83,7 +80,6 @@ const Map<String, Palavra> dicionarioPalavras = {
   'Handbag': Palavra('MALA', ['MA', 'LA'], '👜'),
 
   // Comida
-  'Food': Palavra('COMIDA', ['CO', 'MI', 'DA'], '🍽️'),
   'Fruit': Palavra('FRUTA', ['FRU', 'TA'], '🍎'),
   'Vegetable': Palavra('LEGUME', ['LE', 'GU', 'ME'], '🥕'),
   'Bread': Palavra('PÃO', ['PÃO'], '🍞'),
@@ -114,7 +110,6 @@ const Map<String, Palavra> dicionarioPalavras = {
   'Flower': Palavra('FLOR', ['FLOR'], '🌸'),
   'Petal': Palavra('PÉTALA', ['PÉ', 'TA', 'LA'], '🌸'),
   'Plant': Palavra('PLANTA', ['PLAN', 'TA'], '🌿'),
-  'Garden': Palavra('JARDIM', ['JAR', 'DIM'], '🌷'),
   'Forest': Palavra('FLORESTA', ['FLO', 'RES', 'TA'], '🌳'),
   'Rock': Palavra('PEDRA', ['PE', 'DRA'], '🪨'),
   'Sand': Palavra('AREIA', ['A', 'REI', 'A'], '🏖️'),
@@ -124,8 +119,6 @@ const Map<String, Palavra> dicionarioPalavras = {
   'Rainbow': Palavra('ARCO-ÍRIS', ['AR', 'CO', 'Í', 'RIS'], '🌈'),
   'Moon': Palavra('LUA', ['LU', 'A'], '🌙'),
   'Star': Palavra('ESTRELA', ['ES', 'TRE', 'LA'], '⭐'),
-  'Sky': Palavra('CÉU', ['CÉU'], '☁️'),
-  'Fire': Palavra('FOGO', ['FO', 'GO'], '🔥'),
   'Ice': Palavra('GELO', ['GE', 'LO'], '🧊'),
 
   // Transportes
@@ -144,12 +137,6 @@ const Map<String, Palavra> dicionarioPalavras = {
   'Wheel': Palavra('RODA', ['RO', 'DA'], '🛞'),
 
   // Corpo e pessoas
-  'Hand': Palavra('MÃO', ['MÃO'], '✋'),
-  'Foot': Palavra('PÉ', ['PÉ'], '🦶'),
-  'Ear': Palavra('ORELHA', ['O', 'RE', 'LHA'], '👂'),
-  'Mouth': Palavra('BOCA', ['BO', 'CA'], '👄'),
-  'Hair': Palavra('CABELO', ['CA', 'BE', 'LO'], '💇'),
-  'Smile': Palavra('SORRISO', ['SOR', 'RI', 'SO'], '😊'),
   'Baby': Palavra('BEBÉ', ['BE', 'BÉ'], '👶'),
 
   // Lugares e outros
@@ -157,8 +144,6 @@ const Map<String, Palavra> dicionarioPalavras = {
   'Bridge': Palavra('PONTE', ['PON', 'TE'], '🌉'),
   'Lighthouse': Palavra('FAROL', ['FA', 'ROL'], '🗼'),
   'Pool': Palavra('PISCINA', ['PIS', 'CI', 'NA'], '🏊'),
-  'Kitchen': Palavra('COZINHA', ['CO', 'ZI', 'NHA'], '🍳'),
-  'Bedroom': Palavra('QUARTO', ['QUAR', 'TO'], '🛏️'),
   'Flag': Palavra('BANDEIRA', ['BAN', 'DEI', 'RA'], '🚩'),
   'Heart': Palavra('CORAÇÃO', ['CO', 'RA', 'ÇÃO'], '❤️'),
   'Bench': Palavra('BANCO', ['BAN', 'CO'], '🪑'),
