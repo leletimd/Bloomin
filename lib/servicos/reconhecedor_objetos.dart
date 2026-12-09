@@ -1,17 +1,21 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:google_mlkit_image_labeling/google_mlkit_image_labeling.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../dados/palavras.dart';
 import '../dados/palavras_imagenet.dart';
+import 'reconhecedor_gemini.dart';
 
 // ==========================================
 // RECONHECEDOR DE OBJETOS (Google ML Kit)
 // ==========================================
-// Usamos DOIS "cérebros", os dois dentro do telemóvel
-// (funcionam sem internet e a foto nunca sai do telemóvel):
+// Se a chave do Gemini estiver no ficheiro chave_gemini.json,
+// usamos primeiro o GEMINI (IA do Google na internet, a mais
+// precisa). Sem chave ou sem internet, usamos DOIS "cérebros"
+// que estão dentro do telemóvel:
 //
 //   1. EfficientNet-Lite4: um modelo de IA maior, que
 //      conhece 1000 categorias de objetos e animais.
@@ -24,6 +28,8 @@ import '../dados/palavras_imagenet.dart';
 // só aceitamos respostas em que a IA tem bastante certeza.
 
 class ReconhecedorObjetos {
+  final ReconhecedorGemini _gemini = ReconhecedorGemini();
+
   // Modelo base do ML Kit: só respostas com 70% de certeza.
   final ImageLabeler _labelerBase = ImageLabeler(
     options: ImageLabelerOptions(confidenceThreshold: 0.7),
@@ -35,11 +41,23 @@ class ReconhecedorObjetos {
 
   /// Certeza mínima (de 0 a 1) para aceitarmos uma
   /// resposta do modelo EfficientNet.
-  static const double _certezaMinima = 0.35;
+  static const double _certezaMinima = 0.25;
 
   /// Analisa a fotografia e devolve a palavra em português.
   /// Devolve null se não reconhecer nada com segurança.
   Future<Palavra?> reconhecer(String caminhoFoto) async {
+    // 0. Se a chave do Gemini estiver configurada, usamos
+    //    primeiro o Gemini (IA na internet, muito mais precisa).
+    if (ReconhecedorGemini.temChave) {
+      try {
+        return await _gemini.reconhecer(caminhoFoto);
+      } catch (erro) {
+        // Sem internet ou outro problema: usamos as IAs
+        // que estão dentro do telemóvel.
+        debugPrint('Gemini falhou, a usar o telemóvel: $erro');
+      }
+    }
+
     final imagem = InputImage.fromFilePath(caminhoFoto);
 
     final palavra = await _reconhecerComModeloGrande(imagem);
@@ -61,6 +79,12 @@ class ReconhecedorObjetos {
     );
 
     final etiquetas = await _labelerGrande!.processImage(imagem);
+
+    // Mostra no terminal o que a IA "pensou" (útil para testar).
+    for (final e in etiquetas) {
+      debugPrint('[Bloomin IA] ${e.label}: '
+          '${(e.confidence * 100).toStringAsFixed(0)}%');
+    }
 
     // Várias categorias podem dar a mesma palavra
     // (ex.: "folding chair" 30% + "rocking chair" 20%).

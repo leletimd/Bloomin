@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Necessário para o Gemini (reconhecimento pela internet). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="bloomin"
         android:name="${applicationName}"
