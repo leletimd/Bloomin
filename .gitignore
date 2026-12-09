@@ -47,5 +47,3 @@ app.*.map.json
 # Widget Preview related
 .widget_preview/
 
-# Chave secreta do Gemini (nunca enviar para o GitHub!)
-chave_gemini.json

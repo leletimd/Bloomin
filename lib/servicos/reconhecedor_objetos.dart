@@ -1,75 +1,129 @@
-import 'package:flutter/foundation.dart';
+import 'dart:io';
+
+import 'package:flutter/services.dart';
 import 'package:google_mlkit_image_labeling/google_mlkit_image_labeling.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../dados/palavras.dart';
-import 'reconhecedor_gemini.dart';
+import '../dados/palavras_imagenet.dart';
 
 // ==========================================
-// RECONHECEDOR DE OBJETOS
+// RECONHECEDOR DE OBJETOS (Google ML Kit)
 // ==========================================
-// Esta classe decide QUAL inteligência artificial usar:
+// Usamos DOIS "cérebros", os dois dentro do telemóvel
+// (funcionam sem internet e a foto nunca sai do telemóvel):
 //
-//   1. GEMINI (internet) - o mais inteligente.
-//      Só é usado se a chave estiver configurada.
-//   2. GOOGLE ML KIT (dentro do telemóvel) - funciona
-//      sem internet, mas conhece menos objetos.
-//      É usado quando não há chave ou não há internet.
+//   1. EfficientNet-Lite4: um modelo de IA maior, que
+//      conhece 1000 categorias de objetos e animais.
+//      Fica em assets/modelos/efficientnet_lite4.tflite.
+//   2. Modelo base do ML Kit: conhece ~400 categorias
+//      mais gerais. Só é usado se o primeiro não souber.
 //
-// O ecrã da câmara não precisa de saber qual foi usado:
-// chama sempre reconhecer() e recebe uma Palavra.
+// Para uma criança que está a aprender, é melhor dizer
+// "não sei" do que ensinar a palavra errada. Por isso
+// só aceitamos respostas em que a IA tem bastante certeza.
 
 class ReconhecedorObjetos {
-  final ReconhecedorGemini _gemini = ReconhecedorGemini();
-
-  // confidenceThreshold = 0.7 significa que o ML Kit só
-  // nos dá respostas em que tem pelo menos 70% de certeza.
-  // (Antes estava 0.5 e aparecia muita palavra errada.)
-  final ImageLabeler _labeler = ImageLabeler(
+  // Modelo base do ML Kit: só respostas com 70% de certeza.
+  final ImageLabeler _labelerBase = ImageLabeler(
     options: ImageLabelerOptions(confidenceThreshold: 0.7),
   );
+
+  // O modelo EfficientNet é criado só quando for preciso
+  // (na primeira foto), porque tem de ser copiado primeiro.
+  ImageLabeler? _labelerGrande;
+
+  /// Certeza mínima (de 0 a 1) para aceitarmos uma
+  /// resposta do modelo EfficientNet.
+  static const double _certezaMinima = 0.35;
 
   /// Analisa a fotografia e devolve a palavra em português.
   /// Devolve null se não reconhecer nada com segurança.
   Future<Palavra?> reconhecer(String caminhoFoto) async {
-    if (ReconhecedorGemini.temChave) {
-      try {
-        return await _gemini.reconhecer(caminhoFoto);
-      } catch (erro) {
-        // Sem internet ou outro problema: usamos o ML Kit.
-        debugPrint('Gemini falhou, a usar o ML Kit: $erro');
-      }
-    }
-    return _reconhecerComMlKit(caminhoFoto);
-  }
-
-  Future<Palavra?> _reconhecerComMlKit(String caminhoFoto) async {
     final imagem = InputImage.fromFilePath(caminhoFoto);
 
-    // O ML Kit devolve uma lista de "etiquetas" (labels),
-    // por exemplo: Chair (92%), Room (81%), Wood (75%).
-    final List<ImageLabel> etiquetas = await _labeler.processImage(imagem);
+    final palavra = await _reconhecerComModeloGrande(imagem);
+    if (palavra != null) return palavra;
 
-    // Ordenamos da mais certa para a menos certa.
-    etiquetas.sort((a, b) => b.confidence.compareTo(a.confidence));
+    return _reconhecerComModeloBase(imagem);
+  }
 
-    // Só olhamos para as 3 etiquetas mais certas. Antes
-    // procurávamos na lista toda e às vezes aparecia uma
-    // palavra que não tinha nada a ver com a foto.
-    for (final etiqueta in etiquetas.take(3)) {
-      final palavra = dicionarioPalavras[etiqueta.label];
-      if (palavra != null) {
-        return palavra;
-      }
+  // ------------------------------------------
+  // 1. MODELO GRANDE (EfficientNet, 1000 categorias)
+  // ------------------------------------------
+  Future<Palavra?> _reconhecerComModeloGrande(InputImage imagem) async {
+    _labelerGrande ??= ImageLabeler(
+      options: LocalLabelerOptions(
+        modelPath: await _copiarModelo('assets/modelos/efficientnet_lite4.tflite'),
+        confidenceThreshold: 0.05,
+        maxCount: 5, // as 5 respostas mais prováveis
+      ),
+    );
+
+    final etiquetas = await _labelerGrande!.processImage(imagem);
+
+    // Várias categorias podem dar a mesma palavra
+    // (ex.: "folding chair" 30% + "rocking chair" 20%).
+    // Somamos a certeza de cada palavra portuguesa:
+    // CADEIRA fica com 50%.
+    final Map<String, double> somaPorPalavra = {};
+    final Map<String, Palavra> palavras = {};
+    for (final e in etiquetas) {
+      final p = palavraImageNet(e.index, e.label);
+      if (p == null) continue;
+      somaPorPalavra[p.nome] = (somaPorPalavra[p.nome] ?? 0) + e.confidence;
+      palavras[p.nome] ??= p;
     }
 
-    // Para uma criança que está a aprender, é melhor dizer
-    // "não sei" do que ensinar a palavra errada.
+    // Escolhemos a palavra com mais certeza.
+    String? melhor;
+    double melhorCerteza = 0;
+    somaPorPalavra.forEach((nome, certeza) {
+      if (certeza > melhorCerteza) {
+        melhor = nome;
+        melhorCerteza = certeza;
+      }
+    });
+
+    if (melhor == null || melhorCerteza < _certezaMinima) return null;
+    return palavras[melhor];
+  }
+
+  // ------------------------------------------
+  // 2. MODELO BASE DO ML KIT (reserva)
+  // ------------------------------------------
+  Future<Palavra?> _reconhecerComModeloBase(InputImage imagem) async {
+    final etiquetas = await _labelerBase.processImage(imagem);
+    etiquetas.sort((a, b) => b.confidence.compareTo(a.confidence));
+
+    // Só olhamos para as 3 respostas mais certas.
+    for (final etiqueta in etiquetas.take(3)) {
+      final palavra = dicionarioPalavras[etiqueta.label];
+      if (palavra != null) return palavra;
+    }
     return null;
+  }
+
+  /// O ML Kit só consegue abrir o modelo a partir de um
+  /// ficheiro normal do telemóvel. Os "assets" ficam dentro
+  /// da app, por isso copiamos o modelo para uma pasta da
+  /// app (só na primeira vez).
+  Future<String> _copiarModelo(String asset) async {
+    final pasta = await getApplicationSupportDirectory();
+    final ficheiro = File('${pasta.path}/${asset.split('/').last}');
+    if (!await ficheiro.exists()) {
+      final dados = await rootBundle.load(asset);
+      await ficheiro.writeAsBytes(
+        dados.buffer.asUint8List(dados.offsetInBytes, dados.lengthInBytes),
+      );
+    }
+    return ficheiro.path;
   }
 
   /// Liberta a memória usada pelo ML Kit quando
   /// saímos do ecrã.
   void fechar() {
-    _labeler.close();
+    _labelerBase.close();
+    _labelerGrande?.close();
   }
 }
