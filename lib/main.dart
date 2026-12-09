@@ -1,21 +1,12 @@
 
 import 'package:flutter/material.dart';
 
+import 'tema/cores.dart';
+import 'telas/camara_page.dart';
+
 void main() {
   runApp(const BloominApp());
 }
-
-// ==========================================
-// CORES DA BLOOMIN
-// ==========================================
-
-const Color rosa = Color(0xFFF5C5D1);
-const Color lilas = Color(0xFFC49BE8);
-const Color verde = Color(0xFFBFE3C9);
-const Color amarelo = Color(0xFFFFE4A5);
-const Color creme = Color(0xFFFFF5E7);
-const Color roxo = Color(0xFF715B85);
-const Color texto = Color(0xFF594D65);
 
 // ==========================================
 // APLICAÇÃO PRINCIPAL
@@ -640,9 +631,11 @@ class HomePage extends StatelessWidget {
                 emoji: '📸',
                 cor: verde,
                 aoClicar: () {
-                  mostrarMensagem(
+                  Navigator.push(
                     context,
-                    'A aventura da câmara está a caminho!',
+                    MaterialPageRoute(
+                      builder: (context) => const CamaraPage(),
+                    ),
                   );
                 },
               ),
