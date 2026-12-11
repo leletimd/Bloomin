@@ -27,6 +27,12 @@ import 'reconhecedor_gemini.dart';
 // "não sei" do que ensinar a palavra errada. Por isso
 // só aceitamos respostas em que a IA tem bastante certeza.
 
+// ONDE MEXER PARA A IA SER MAIS OU MENOS EXIGENTE:
+//   - confidenceThreshold: 0.7 (modelo base)  -> 0.7 = 70% de certeza
+//   - _certezaMinima = 0.25 (modelo grande)   -> 0.25 = 25% de certeza
+//   Números MAIORES = a IA diz "não sei" mais vezes, mas erra menos.
+//   Números MAIS PEQUENOS = adivinha mais vezes, mas erra mais.
+
 class ReconhecedorObjetos {
   final ReconhecedorGemini _gemini = ReconhecedorGemini();
 
@@ -58,8 +64,12 @@ class ReconhecedorObjetos {
       }
     }
 
+    // Preparamos a foto no formato que o ML Kit entende.
     final imagem = InputImage.fromFilePath(caminhoFoto);
 
+    // 1. Tentamos primeiro o modelo grande (EfficientNet).
+    //    Se ele souber, devolvemos logo a palavra.
+    // 2. Se não souber, tentamos o modelo base do ML Kit.
     final palavra = await _reconhecerComModeloGrande(imagem);
     if (palavra != null) return palavra;
 
@@ -72,7 +82,9 @@ class ReconhecedorObjetos {
   Future<Palavra?> _reconhecerComModeloGrande(InputImage imagem) async {
     _labelerGrande ??= ImageLabeler(
       options: LocalLabelerOptions(
-        modelPath: await _copiarModelo('assets/modelos/efficientnet_lite4.tflite'),
+        modelPath: await _copiarModelo(
+          'assets/modelos/efficientnet_lite4.tflite',
+        ),
         confidenceThreshold: 0.05,
         maxCount: 5, // as 5 respostas mais prováveis
       ),
@@ -82,8 +94,10 @@ class ReconhecedorObjetos {
 
     // Mostra no terminal o que a IA "pensou" (útil para testar).
     for (final e in etiquetas) {
-      debugPrint('[Bloomin IA] ${e.label}: '
-          '${(e.confidence * 100).toStringAsFixed(0)}%');
+      debugPrint(
+        '[Bloomin IA] ${e.label}: '
+        '${(e.confidence * 100).toStringAsFixed(0)}%',
+      );
     }
 
     // Várias categorias podem dar a mesma palavra
@@ -117,6 +131,8 @@ class ReconhecedorObjetos {
   // 2. MODELO BASE DO ML KIT (reserva)
   // ------------------------------------------
   Future<Palavra?> _reconhecerComModeloBase(InputImage imagem) async {
+    // Pedimos ao ML Kit as "etiquetas" (nomes em inglês) da foto
+    // e ordenamo-las da mais certa para a menos certa.
     final etiquetas = await _labelerBase.processImage(imagem);
     etiquetas.sort((a, b) => b.confidence.compareTo(a.confidence));
 

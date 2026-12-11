@@ -13,6 +13,27 @@ import 'palavras.dart';
 // passam ambas a ser CADEIRA.
 //
 // Só aparecem na app as categorias desta lista.
+//
+// COMO ESTÁ ORGANIZADO:
+//   1. Primeiro há "atalhos" (const _cao, const _gato, ...) para
+//      palavras que se repetem muitas vezes. Assim, se quiseres
+//      mudar o emoji do CÃO, mudas só numa linha e muda para
+//      todas as raças de cães.
+//      (O "_" no início do nome quer dizer que o atalho só
+//      é usado dentro deste ficheiro.)
+//   2. Depois vem o dicionário "dicionarioImageNet":
+//      'nome em inglês': palavra em português,
+//
+// PARA MUDAR UMA PALAVRA, AS SÍLABAS OU O EMOJI:
+//   Palavra('CADEIRA', ['CA', 'DEI', 'RA'], '🪑')
+//            ^nome      ^sílabas por ordem   ^emoji
+//
+// PARA ACRESCENTAR UMA CATEGORIA:
+//   Copia uma linha do dicionário e muda o nome em inglês.
+//   O nome tem de ser IGUAL ao do ficheiro de etiquetas do
+//   modelo (assets/models/, ficheiro de "labels"), letra a letra.
+//
+// O tipo "Palavra" está definido em lib/dados/palavras.dart.
 
 // ---- Palavras usadas várias vezes ----
 const _cao = Palavra('CÃO', ['CÃO'], '🐶');
@@ -102,6 +123,9 @@ Palavra? palavraImageNet(int indice, String nome) {
   return dicionarioImageNet[nome];
 }
 
+// ---- O dicionário a sério ----
+// Chave (à esquerda) = categoria em inglês que o modelo devolve.
+// Valor (à direita)  = a palavra em português que a criança vê.
 const Map<String, Palavra> dicionarioImageNet = {
   // ---------------- ANIMAIS ----------------
   'tench': _peixe,

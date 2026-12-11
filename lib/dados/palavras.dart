@@ -14,7 +14,21 @@
 // linha e mudar os valores. O nome em inglês tem de ser
 // exatamente igual ao da lista oficial do ML Kit:
 // https://developers.google.com/ml-kit/vision/image-labeling/label-map
+//
+// EXEMPLO DE UMA LINHA:
+//   'Chair': Palavra('CADEIRA', ['CA', 'DEI', 'RA'], '🪑'),
+//    ^inglês         ^português  ^sílabas por ordem  ^emoji
+//
+// - Escreve a palavra em MAIÚSCULAS (é assim que aparece no ecrã).
+// - As sílabas, juntas, devem formar a palavra inteira.
+// - Não te esqueças da vírgula no fim de cada linha!
+// - Duas palavras em inglês podem dar a mesma em português
+//   (ex.: 'Couch' e 'Loveseat' dão ambas SOFÁ).
+//
+// Este ficheiro também define o "molde" Palavra, que é usado
+// pelo outro dicionário (lib/dados/palavras_imagenet.dart).
 
+// "Molde" de uma palavra: junta o nome, as sílabas e o emoji.
 class Palavra {
   /// A palavra em português, em maiúsculas (ex.: CADEIRA).
   final String nome;

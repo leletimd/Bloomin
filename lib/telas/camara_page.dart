@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import '../dados/palavras.dart';
 import '../servicos/reconhecedor_objetos.dart';
 import '../tema/cores.dart';
+import 'bichinhos/bichinho_desenho.dart';
 
 // ==========================================
 // ECRÃ "PEQUENOS DESCOBRIDORES" (CÂMARA)
@@ -18,6 +19,17 @@ import '../tema/cores.dart';
 //   3. Um botão para ouvir a palavra
 //   4. Um incentivo para repetir
 //   5. Uma mensagem de parabéns no fim
+//
+// ONDE MUDAR AS COISAS NESTE FICHEIRO:
+//   - Velocidade e tom da voz      -> _prepararVoz()
+//   - Frases de cada fase          -> _ecraInicio(), _ecraAPensar(),
+//                                     _ecraResultado(), _ecraNaoConhece(),
+//                                     _ecraParabens()
+//   - Cores das bolinhas das sílabas -> coresSilabas
+//   - Aspeto dos botões e cartões  -> "PEÇAS REUTILIZÁVEIS", no fim
+//   - Que palavras a IA reconhece  -> lib/dados/ e lib/servicos/
+//   - Cara do Bloo e da Min nos cartões -> "reacao: Reacao.xxx"
+//                                     em cada _balaoMascotes(...)
 
 /// As "fases" do ecrã. O ecrã muda conforme a fase.
 enum FaseCamara {
@@ -36,23 +48,29 @@ class CamaraPage extends StatefulWidget {
 }
 
 class _CamaraPageState extends State<CamaraPage> {
-  final ImagePicker _picker = ImagePicker();
-  final ReconhecedorObjetos _reconhecedor = ReconhecedorObjetos();
-  final FlutterTts _voz = FlutterTts();
+  // As "ferramentas" que este ecrã usa:
+  final ImagePicker _picker = ImagePicker(); // abre a câmara/galeria
+  final ReconhecedorObjetos _reconhecedor = ReconhecedorObjetos(); // a IA
+  final FlutterTts _voz = FlutterTts(); // a voz que lê as palavras
 
-  FaseCamara fase = FaseCamara.inicio;
-  File? foto;
-  Palavra? palavra;
+  // O que o ecrã "lembra" enquanto está aberto:
+  FaseCamara fase = FaseCamara.inicio; // em que fase estamos
+  File? foto; // a foto tirada (o "?" quer dizer que pode não haver)
+  Palavra? palavra; // a palavra reconhecida (ou nenhuma)
 
   // Cores usadas, à vez, para as sílabas.
+  // A 1.ª sílaba fica rosa, a 2.ª amarela, etc. e depois repete.
+  // Podes trocar a ordem ou pôr mais cores de lib/tema/cores.dart.
   final List<Color> coresSilabas = const [rosa, amarelo, verde, lilas];
 
+  // initState() corre UMA vez, quando o ecrã abre.
   @override
   void initState() {
     super.initState();
     _prepararVoz();
   }
 
+  // dispose() corre quando se sai do ecrã: desliga a IA e a voz.
   @override
   void dispose() {
     _reconhecedor.fechar();
@@ -68,12 +86,16 @@ class _CamaraPageState extends State<CamaraPage> {
     // essa voz, usa a voz portuguesa que existir.
     final temPortugal = await _voz.isLanguageAvailable('pt-PT');
     await _voz.setLanguage(temPortugal == true ? 'pt-PT' : 'pt-BR');
+    // VELOCIDADE: 0.5 é o normal. Mais pequeno = mais devagar.
     await _voz.setSpeechRate(0.4); // mais devagar, para crianças
+    // TOM: 1.0 é o normal. Maior = voz mais aguda.
     await _voz.setPitch(1.1); // voz um bocadinho mais alegre
     // Espera que acabe de falar antes de dizer a próxima coisa.
     await _voz.awaitSpeakCompletion(true);
   }
 
+  // Lê a palavra em voz alta (corre ao tocar em "Ouvir"
+  // e também logo que a palavra aparece).
   Future<void> _ouvirPalavra() async {
     if (palavra == null) return;
     await _voz.stop();
@@ -88,6 +110,8 @@ class _CamaraPageState extends State<CamaraPage> {
   // ------------------------------------------
   // TIRAR FOTOGRAFIA E RECONHECER
   // ------------------------------------------
+  // "origem" diz de onde vem a foto: ImageSource.camera (câmara)
+  // ou ImageSource.gallery (fotos já guardadas no telemóvel).
   Future<void> _tirarFoto(ImageSource origem) async {
     final XFile? ficheiro = await _picker.pickImage(
       source: origem,
@@ -98,12 +122,15 @@ class _CamaraPageState extends State<CamaraPage> {
     // A criança fechou a câmara sem tirar foto.
     if (ficheiro == null) return;
 
+    // setState() avisa o Flutter de que algo mudou e que tem
+    // de voltar a desenhar o ecrã. Aqui passamos à fase "a pensar".
     setState(() {
       foto = File(ficheiro.path);
       palavra = null;
       fase = FaseCamara.aPensar;
     });
 
+    // try/catch = "tenta fazer isto; se der erro, faz o do catch".
     try {
       final resultado = await _reconhecedor.reconhecer(ficheiro.path);
       if (!mounted) return;
@@ -123,11 +150,14 @@ class _CamaraPageState extends State<CamaraPage> {
     }
   }
 
+  // Corre ao tocar em "Já disse!": passa para os parabéns
+  // e a voz diz a frase entre plicas (podes mudá-la).
   void _comemorar() {
     setState(() => fase = FaseCamara.parabens);
     _voz.speak('Muito bem!');
   }
 
+  // Volta tudo ao início (sem foto e sem palavra).
   void _recomecar() {
     _voz.stop();
     setState(() {
@@ -148,14 +178,17 @@ class _CamaraPageState extends State<CamaraPage> {
         foregroundColor: roxo,
         centerTitle: true,
         title: const Text(
-          'Pequenos descobridores',
+          'Pequenos descobridores', // título no topo do ecrã
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
+          // AnimatedSwitcher = quando a fase muda, o conteúdo
+          // novo aparece com uma animação suave (desvanece).
           child: AnimatedSwitcher(
+            // Duração da animação (1000 milissegundos = 1 segundo).
             duration: const Duration(milliseconds: 350),
             child: _conteudo(),
           ),
@@ -183,10 +216,15 @@ class _CamaraPageState extends State<CamaraPage> {
   // FASE 1: convite para tirar uma foto
   Widget _ecraInicio() {
     return Column(
+      // A "key" ajuda a animação a perceber que o ecrã mudou.
+      // Não é preciso mexer.
       key: const ValueKey('inicio'),
       children: [
+        // Cartão com as mascotes. Podes mudar o emoji, o título,
+        // o texto ("\n" = mudar de linha) e as cores do degradê.
         _balaoMascotes(
           emoji: '🐹📸🐹',
+          reacao: Reacao.feliz,
           titulo: 'Vamos descobrir!',
           texto: 'Tira uma foto a uma coisa\nque esteja perto de ti.',
           cores: const [verde, amarelo],
@@ -211,6 +249,8 @@ class _CamaraPageState extends State<CamaraPage> {
       children: [
         _molduraFoto(),
         const SizedBox(height: 30),
+        // A rodinha que gira enquanto a IA pensa.
+        // strokeWidth = grossura da linha da rodinha.
         const CircularProgressIndicator(color: lilas, strokeWidth: 6),
         const SizedBox(height: 18),
         const Text(
@@ -228,40 +268,51 @@ class _CamaraPageState extends State<CamaraPage> {
 
   // FASE 3: mostra a palavra e as sílabas
   Widget _ecraResultado() {
+    // "palavra!" = temos a certeza de que há palavra nesta fase.
     final p = palavra!;
     return Column(
       key: const ValueKey('resultado'),
       children: [
+        // A foto, com 200 de altura (muda o número para a aumentar).
         _molduraFoto(altura: 200),
         const SizedBox(height: 20),
+        // O emoji da palavra. fontSize = tamanho.
         Text(p.emoji, style: const TextStyle(fontSize: 50)),
         const SizedBox(height: 6),
         // Nome do objeto
+        // FittedBox = se a palavra for muito comprida, encolhe
+        // a letra para caber no ecrã.
         FittedBox(
           child: Text(
             p.nome,
             style: const TextStyle(
-              fontSize: 44,
+              fontSize: 44, // tamanho da palavra
               fontWeight: FontWeight.w900,
               color: roxo,
-              letterSpacing: 2,
+              letterSpacing: 2, // espaço entre as letras
             ),
           ),
         ),
         const SizedBox(height: 14),
         // Sílabas, cada uma numa "bolinha" colorida
+        // Wrap = põe as bolinhas lado a lado e, se não couberem,
+        // passa para a linha de baixo.
         Wrap(
           alignment: WrapAlignment.center,
-          spacing: 8,
-          runSpacing: 8,
+          spacing: 8, // espaço entre bolinhas, na mesma linha
+          runSpacing: 8, // espaço entre linhas de bolinhas
           children: [
+            // Cria uma bolinha para cada sílaba (i = 0, 1, 2, ...).
             for (int i = 0; i < p.silabas.length; i++)
               Container(
+                // Espaço dentro da bolinha (dos lados e em cima/baixo).
                 padding: const EdgeInsets.symmetric(
                   horizontal: 18,
                   vertical: 10,
                 ),
                 decoration: BoxDecoration(
+                  // Escolhe a cor da lista coresSilabas. O "%" faz
+                  // voltar ao início da lista quando as cores acabam.
                   color: coresSilabas[i % coresSilabas.length],
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(color: Colors.white, width: 3),
@@ -269,7 +320,7 @@ class _CamaraPageState extends State<CamaraPage> {
                 child: Text(
                   p.silabas[i],
                   style: const TextStyle(
-                    fontSize: 26,
+                    fontSize: 26, // tamanho da letra das sílabas
                     fontWeight: FontWeight.bold,
                     color: texto,
                   ),
@@ -278,6 +329,7 @@ class _CamaraPageState extends State<CamaraPage> {
           ],
         ),
         const SizedBox(height: 24),
+        // Botão "Ouvir": muda o texto, a cor ou o ícone aqui.
         _botaoGrande(
           icone: Icons.volume_up_rounded,
           texto: 'Ouvir',
@@ -294,6 +346,9 @@ class _CamaraPageState extends State<CamaraPage> {
           ),
         ),
         const SizedBox(height: 14),
+        // Botão "Já disse!": leva aos parabéns.
+        // corTexto = cor do texto e do ícone (aqui roxo, porque
+        // branco em cima de rosa clarinho lia-se mal).
         _botaoGrande(
           icone: Icons.celebration_rounded,
           texto: 'Já disse!',
@@ -314,8 +369,10 @@ class _CamaraPageState extends State<CamaraPage> {
         const SizedBox(height: 24),
         _balaoMascotes(
           emoji: '🐹❓🐹',
+          reacao: Reacao.confuso,
           titulo: 'Hmm... que será isto?',
-          texto: 'O Bloo e a Min ainda não conhecem.\n'
+          texto:
+              'O Bloo e a Min ainda não conhecem.\n'
               'Vamos tentar outra coisa?',
           cores: const [amarelo, rosa],
         ),
@@ -336,6 +393,7 @@ class _CamaraPageState extends State<CamaraPage> {
       key: const ValueKey('parabens'),
       children: [
         const SizedBox(height: 10),
+        // Emojis grandes da celebração.
         const Text('🌟🐹🌟', style: TextStyle(fontSize: 70)),
         const SizedBox(height: 12),
         const Text(
@@ -347,6 +405,7 @@ class _CamaraPageState extends State<CamaraPage> {
           ),
         ),
         const SizedBox(height: 8),
+        // ${...} mete a palavra aprendida dentro da frase.
         Text(
           'Aprendeste a palavra\n${palavra?.nome ?? ''}! 💗',
           textAlign: TextAlign.center,
@@ -355,6 +414,7 @@ class _CamaraPageState extends State<CamaraPage> {
         const SizedBox(height: 30),
         _balaoMascotes(
           emoji: '🐹💬',
+          reacao: Reacao.estrelas,
           titulo: 'O Bloo está orgulhoso!',
           texto: 'Que mais vamos descobrir?',
           cores: const [rosa, lilas],
@@ -377,9 +437,13 @@ class _CamaraPageState extends State<CamaraPage> {
   // PEÇAS REUTILIZÁVEIS DO ECRÃ
   // ------------------------------------------
 
+  // Estas funções desenham peças usadas várias vezes.
+  // Mudar um tamanho ou cor AQUI muda em todas as fases.
+
   /// Cartão colorido com as mascotes e uma mensagem.
   Widget _balaoMascotes({
     required String emoji,
+    Reacao? reacao, // se houver, mostra o Bloo e a Min em vez do emoji
     required String titulo,
     required String texto,
     required List<Color> cores,
@@ -394,13 +458,25 @@ class _CamaraPageState extends State<CamaraPage> {
       ),
       child: Column(
         children: [
-          Text(emoji, style: const TextStyle(fontSize: 50)),
+          if (reacao != null)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                ImagemBichinho('bloo', reacao, tamanho: 90), // 📏 tamanho
+                ImagemBichinho('min', reacao, tamanho: 90),
+              ],
+            )
+          else
+            Text(
+              emoji,
+              style: const TextStyle(fontSize: 50),
+            ), // tamanho dos emojis
           const SizedBox(height: 8),
           Text(
             titulo,
             textAlign: TextAlign.center,
             style: const TextStyle(
-              fontSize: 21,
+              fontSize: 21, // tamanho do título
               fontWeight: FontWeight.bold,
               color: roxo,
             ),
@@ -417,22 +493,26 @@ class _CamaraPageState extends State<CamaraPage> {
   }
 
   /// A fotografia tirada, com cantos redondos.
+  /// Se não se disser a altura, usa 260.
   Widget _molduraFoto({double altura = 260}) {
+    // Se ainda não há foto, não desenha nada.
     if (foto == null) return const SizedBox.shrink();
     return Container(
       height: altura,
       width: double.infinity,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: Colors.white, width: 5),
+        border: Border.all(color: Colors.white, width: 5), // moldura branca
+        // Sombra lilás por baixo da foto.
         boxShadow: [
           BoxShadow(
             color: lilas.withValues(alpha: 0.4),
-            blurRadius: 14,
-            offset: const Offset(0, 6),
+            blurRadius: 14, // quão esbatida é a sombra
+            offset: const Offset(0, 6), // 6 pixels para baixo
           ),
         ],
       ),
+      // ClipRRect = corta a foto para ficar com cantos redondos.
       child: ClipRRect(
         borderRadius: BorderRadius.circular(23),
         child: Image.file(foto!, fit: BoxFit.cover),
@@ -441,6 +521,7 @@ class _CamaraPageState extends State<CamaraPage> {
   }
 
   /// O botão redondo grande da câmara.
+  /// Para o mudar de tamanho, usa o mesmo número em width e height.
   Widget _botaoCamara() {
     return SizedBox(
       width: 130,
@@ -473,21 +554,23 @@ class _CamaraPageState extends State<CamaraPage> {
   }
 
   /// Botão largo e arredondado, no estilo Bloomin.
+  /// Usado em "Ouvir", "Já disse!", "Tentar outra vez", etc.
   Widget _botaoGrande({
     required IconData icone,
     required String texto,
     required Color cor,
     required VoidCallback aoClicar,
-    Color corTexto = Colors.white,
+    Color corTexto = Colors.white, // se não se disser, o texto fica branco
   }) {
     return SizedBox(
-      width: double.infinity,
-      height: 58,
+      width: double.infinity, // largura toda
+      height: 58, // altura dos botões grandes
       child: ElevatedButton.icon(
         onPressed: aoClicar,
-        icon: Icon(icone, size: 28),
+        icon: Icon(icone, size: 28), // tamanho do ícone
         label: Text(
           texto,
+          // tamanho da letra dos botões grandes
           style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
         ),
         style: ElevatedButton.styleFrom(

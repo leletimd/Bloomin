@@ -107,7 +107,9 @@ Se não tiveres a certeza do que é, se a imagem estiver muito desfocada, ou se 
         .timeout(const Duration(seconds: 20));
 
     if (resposta.statusCode != 200) {
-      throw Exception('Gemini respondeu ${resposta.statusCode}: ${resposta.body}');
+      throw Exception(
+        'Gemini respondeu ${resposta.statusCode}: ${resposta.body}',
+      );
     }
 
     // 4. Ler a resposta. O texto do Gemini vem "embrulhado"

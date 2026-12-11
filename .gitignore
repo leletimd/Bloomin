@@ -50,3 +50,6 @@ app.*.map.json
 
 # Chave secreta do Gemini (nunca enviar para o GitHub!)
 chave_gemini.json
+
+# Ficheiros APK (nunca enviar para o GitHub)
+*.apk
